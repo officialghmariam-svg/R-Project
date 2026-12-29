@@ -13,7 +13,7 @@ Student: Mariam Ghazzawi
 source("run_all.R")
 ```
 
-This installs any missing packages, runs every script and creates `documentation.html`. It takes a few minutes.
+This installs any missing packages, runs every script and creates `documentation.html`, a web version of the documentation. It takes a few minutes.
 Internet is needed only if packages are missing.
 
 ## Files
@@ -29,8 +29,7 @@ Internet is needed only if packages are missing.
 | `R/04_kmeans.R` | K-means with 2, 3, 4 and 5 clusters |
 | `R/05_classification.R` | Naive Bayes, decision tree, KNN, SVM |
 | `documentation.Rmd` | Runs the scripts and writes the documentation |
-| `documentation.html` | The final documentation |
-| `documentation.pdf` | The same documentation, designed for printing (not created by `run_all.R`) |
+| `documentation.pdf` | The final documentation |
 | `presentation.pdf` | The presentation slides |
 | `output/` | Graphs and tables, created by the code |
 
