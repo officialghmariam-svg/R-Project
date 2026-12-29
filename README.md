@@ -31,6 +31,7 @@ Internet is needed only if packages are missing.
 | `documentation.Rmd` | Runs the scripts and writes the documentation |
 | `documentation.html` | The final documentation |
 | `documentation.pdf` | The same documentation, designed for printing (not created by `run_all.R`) |
+| `presentation.pdf` | The presentation slides |
 | `output/` | Graphs and tables, created by the code |
 
 ## Data source
@@ -42,7 +43,4 @@ The CSV file was downloaded from a public copy of it on GitHub: https://github.c
 
 ## How AI was used
 
-Claude (an AI assistant by Anthropic) was used to suggest the topic and to write the R code and the text of
-the documentation, based on the project instructions.
-
-What the author did: _write here what you checked, changed or added before submitting._
+Claude (an AI assistant) was used to write the R code and the documentation, and to design the presentation.
