@@ -28,8 +28,7 @@ source("R/03_explore_data.R")
 source("R/04_kmeans.R")
 source("R/05_classification.R")
 
-# ---- Numbered figures and tables ----
-# The order of these two lists gives the numbers: the first figure is Figure 1.
+# Figure and table titles, in order
 figure_titles <- c(
   pie_charts = "Share of fake ads, and share of ads with a logo in each class",
   histograms = "Histograms of the ten numeric variables (highest 1% not drawn)",

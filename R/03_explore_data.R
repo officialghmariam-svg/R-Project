@@ -1,8 +1,8 @@
-# 03_explore_data.R - statistics, graphs and correlation (needs 01 and 02 first)
+# Statistics and graphs
 library(corrplot)
 library(car)
 
-# ---- Class distribution ----
+# Class distribution
 class_table <- data.frame(
   Class   = levels(data$class),
   Count   = as.vector(table(data$class)),
@@ -10,20 +10,20 @@ class_table <- data.frame(
 save_table(class_table, "class_distribution")
 print(class_table)
 
-# ---- Attribute statistics (sapply runs describe_column on every column) ----
+# Statistics table
 statistics <- as.data.frame(t(sapply(features[numeric_columns], describe_column)))
 statistics <- cbind(Variable = rownames(statistics), round(statistics, 2))
 save_table(statistics, "statistics")
 print(statistics, row.names = FALSE)
 
-# Average of every variable inside each class
+# Averages by class
 class_averages <- as.data.frame(t(
   sapply(features[c(numeric_columns, yes_no_columns)],
          function(x) tapply(x, features$class, mean))))
 class_averages <- cbind(Variable = rownames(class_averages), round(class_averages, 2))
 save_table(class_averages, "class_averages")
 
-# ---- Labels used on the graphs ----
+# Graph labels
 axis_labels <- c(
   title_words = "Words in the title", profile_words = "Words in the company profile",
   description_words = "Words in the description",
@@ -56,22 +56,19 @@ boxplot_titles <- c(
   contact_links = "The medians are equal",
   empty_fields = "Fake ads leave more empty")
 
-# ---- Histograms ----
-# The highest 1% of values are left out of the graph so the rest can be seen
+# Histograms
 save_plot("histograms", width = 10, height = 6, draw = function() {
   par(mfrow = c(3, 4), mar = c(4.5, 4.2, 3, 1))
   for (column in numeric_columns) {
     x <- features[[column]]
     x <- x[x <= quantile(x, 0.99)]
-    # Small counts get one bar for each number
     bars <- if (max(x) <= 15) seq(-0.5, max(x) + 0.5) else 25
     hist(x, breaks = bars, col = "#4A4945", border = "white",
          main = histogram_titles[column], xlab = axis_labels[column], ylab = "Ads")
   }
 })
 
-# ---- Two-variable histograms ----
-# Draws two histograms on the same axes; see-through colors show the overlap
+# Two-variable histograms
 two_histograms <- function(x1, x2, names, colors, title, xlab, limit) {
   breaks <- seq(0, limit, length.out = 26)
   h1 <- hist(x1[x1 <= limit], breaks = breaks, plot = FALSE)
@@ -96,7 +93,7 @@ save_plot("two_variable_histograms", width = 11, height = 5, draw = function() {
                  "Words", limit = 500)
 })
 
-# ---- Box plots by class (extreme values are not drawn) ----
+# Box plots
 save_plot("boxplots", width = 10, height = 6, draw = function() {
   par(mfrow = c(3, 4), mar = c(4.5, 4.2, 3, 1))
   for (column in numeric_columns) {
@@ -106,7 +103,7 @@ save_plot("boxplots", width = 10, height = 6, draw = function() {
   }
 })
 
-# ---- Pie charts ----
+# Pie charts
 draw_pie <- function(counts, labels, colors, title) {
   percent <- round(100 * counts / sum(counts), 1)
   pie(counts, labels = paste0(labels, "\n", percent, "%"), col = colors,
@@ -125,7 +122,7 @@ save_plot("pie_charts", width = 13, height = 4.8, draw = function() {
            "Most fake ads do not")
 })
 
-# ---- Percentile plots, one line for each class ----
+# Percentile plots
 percentile_titles <- c(
   title_words = "Titles: almost no difference",
   profile_words = "Fake profiles are shorter",
@@ -152,7 +149,7 @@ save_plot("percentile_plots", width = 10, height = 6, draw = function() {
   }
 })
 
-# ---- Warning signs: how many ads are fake with and without each sign ----
+# Warning signs
 fake_percent <- function(sign) {
   c(With = 100 * mean(features$class[sign] == "Fake"),
     Without = 100 * mean(features$class[!sign] == "Fake"))
@@ -182,11 +179,9 @@ save_plot("warning_signs", width = 10, height = 5.5, draw = function() {
          fill = c(class_colors["Fake"], "#CDC8BC"))
 })
 
-# ---- Words that are more common in fake ads ----
-# For each ad, take its different words, then find the percent of ads of each
-# class that contain the word
+# Words in fake ads
 word_percent <- function(texts) {
-  texts <- gsub("#[A-Z]+_[0-9a-f]+#?", " ", texts)   # remove the contact codes
+  texts <- gsub("#[A-Z]+_[0-9a-f]+#?", " ", texts)
   words <- strsplit(tolower(texts), "[^a-z]+")
   words <- lapply(words, unique)
   100 * table(unlist(words)) / length(texts)
@@ -215,7 +210,7 @@ save_plot("fake_words", width = 9, height = 6, draw = function() {
          border = NA, bty = "n")
 })
 
-# ---- Correlation matrix ----
+# Correlation matrix
 correlations <- cor(features[numeric_columns])
 save_table(cbind(Variable = rownames(correlations),
                  as.data.frame(round(correlations, 2))), "correlations")
@@ -228,8 +223,7 @@ save_plot("correlation_matrix", width = 8, height = 8, draw = function() {
            title = "The text variables are only weakly correlated")
 })
 
-# ---- Matrix scatterplots ----
-# 300 ads of each class, because thousands of points would cover each other
+# Matrix scatterplots
 set.seed(123)
 plot_rows <- unlist(lapply(split(seq_len(nrow(features)), features$class),
                            sample, size = 300))

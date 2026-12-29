@@ -1,12 +1,11 @@
-# 05_classification.R - predict Real or Fake with four algorithms
-# (needs 01 and 02 first)
-library(e1071)   # naiveBayes and svm
-library(rpart)   # decision tree
-library(class)   # knn
+# Classification
+library(e1071)   # Naive Bayes, SVM
+library(rpart)   # Decision tree
+library(class)   # KNN
 
 variable_names <- c(numeric_columns, yes_no_columns)
 
-# Choose the best k for KNN with leave-one-out on the training data only
+# Best k for KNN
 choose_k <- function(train_x, train_y) {
   k_values <- seq(1, 15, by = 2)
   f_values <- sapply(k_values, function(k) {
@@ -15,10 +14,9 @@ choose_k <- function(train_x, train_y) {
   k_values[which.max(f_values)]
 }
 
-# Train the four algorithms and return their predictions for the test data
+# Train and predict
 predict_all <- function(train, test) {
-  # KNN uses distances, so its variables are scaled.
-  # The test data is scaled with the mean and sd of the training data.
+  # Scale for KNN
   train_x <- scale(train[variable_names])
   test_x <- scale(test[variable_names], center = attr(train_x, "scaled:center"),
                   scale = attr(train_x, "scaled:scale"))
@@ -30,9 +28,7 @@ predict_all <- function(train, test) {
     "Support Vector Machine" = predict(svm(class ~ ., data = train), test))
 }
 
-# ---- One split: 70% training, 30% test ----
-# Only the training data is balanced (3 real ads for each fake ad).
-# The test data keeps the true share of fake ads, like in real life.
+# Split 70 / 30, balance training
 real_per_fake <- 3
 set.seed(123)
 train_rows <- split_random(model_data$class)
@@ -47,7 +43,7 @@ results <- cbind(Algorithm = rownames(results), round(results, 3))
 save_table(results, "results")
 print(results, row.names = FALSE)
 
-# Accuracy of always answering "Real": high, but it finds no fake ads
+# Always "Real" accuracy
 baseline_accuracy <- mean(test$class == "Real")
 cat("Baseline accuracy:", round(baseline_accuracy, 3), " KNN k:", best_k, "\n")
 
@@ -56,8 +52,7 @@ confusion_matrices <- lapply(predictions, function(p) {
 })
 print(confusion_matrices)
 
-# ---- Repeat with 20 random splits, then with 20 splits by company ----
-# In the second test, the companies in the test data are new to the model
+# Repeat 20 times
 repeat_splits <- function(make_split) {
   runs <- lapply(1:20, function(seed) {
     set.seed(seed)
@@ -66,7 +61,7 @@ repeat_splits <- function(make_split) {
     train_part <- balance_training(model_data[rows, ], real_per_fake)
     sapply(predict_all(train_part, test_part), get_metrics, actual = test_part$class)
   })
-  simplify2array(runs)   # measure x algorithm x split
+  simplify2array(runs)
 }
 by_random  <- repeat_splits(function() split_random(model_data$class))
 by_company <- repeat_splits(function() split_by_company(company))
@@ -84,7 +79,7 @@ repeated_table <- data.frame(
 save_table(repeated_table, "repeated_splits")
 print(repeated_table, row.names = FALSE)
 
-# ---- What balancing changes (decision tree on the same test data) ----
+# Effect of balancing
 set.seed(123)
 training_versions <- list(balance_training(train_all, 1), train, train_all)
 balance_table <- as.data.frame(t(sapply(training_versions, function(part) {
@@ -98,7 +93,7 @@ balance_table <- cbind(Training_data = c("1 real ad for each fake ad",
 save_table(balance_table, "balance_comparison")
 print(balance_table, row.names = FALSE)
 
-# ---- Graphs ----
+# Graphs
 save_plot("model_comparison", width = 10, height = 5.5, draw = function() {
   par(mar = c(4, 4.5, 3, 1))
   values <- t(as.matrix(results[c("Accuracy", "Precision", "Recall")]))
@@ -113,12 +108,11 @@ save_plot("model_comparison", width = 10, height = 5.5, draw = function() {
 })
 
 tree <- rpart(class ~ ., data = train, method = "class")
-# Percent of the total importance that each variable has in the tree
+# Variable importance
 importance <- round(100 * tree$variable.importance / sum(tree$variable.importance), 1)
 print(importance)
 
-# For the graph, the same tree is built from the original counts instead of the
-# log values, so the questions are easy to read. prune() keeps the main branches.
+# Simple tree for the graph
 readable_tree <- rpart(class ~ ., data = features[rownames(train), ], method = "class")
 readable_tree <- prune(readable_tree, cp = 0.02)
 save_plot("decision_tree", width = 11, height = 7, draw = function() {
