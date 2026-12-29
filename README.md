@@ -38,7 +38,6 @@ Internet is needed only if packages are missing.
 Employment Scam Aegean Dataset (EMSCAD), University of the Aegean. Version from Kaggle:
 https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction
 
-The CSV file was downloaded from a public copy of it on GitHub: https://github.com/abbylmm/fake_job_posting
 
 ## How AI was used
 
