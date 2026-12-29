@@ -28,6 +28,7 @@ Internet is needed only if packages are missing.
 | `R/03_explore_data.R` | Statistics, graphs, correlation |
 | `R/04_kmeans.R` | K-means with 2, 3, 4 and 5 clusters |
 | `R/05_classification.R` | Naive Bayes, decision tree, KNN, SVM |
+| `R/06_show_results.R` | Shows the main results in RStudio |
 | `documentation.Rmd` | Runs the scripts and writes the documentation |
 | `documentation.pdf` | The final documentation |
 | `presentation.pdf` | The presentation slides |

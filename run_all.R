@@ -10,4 +10,6 @@ if (length(missing_packages) > 0) {
 
 # Build the documentation
 rmarkdown::render("documentation.Rmd", quiet = TRUE, envir = globalenv())
-cat("Done. Open documentation.html\n")
+# Show the main results
+source("R/06_show_results.R")
+cat("\nDone. Open documentation.html\n")
