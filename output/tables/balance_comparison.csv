@@ -1,0 +1,4 @@
+"Training_data","Accuracy","Error","Precision","Recall","F_Measure"
+"1 real ad for each fake ad",0.787,0.213,0.148,0.832,0.251
+"3 real ads for each fake ad",0.883,0.117,0.217,0.658,0.326
+"All real ads (not balanced)",0.959,0.041,0.615,0.126,0.21

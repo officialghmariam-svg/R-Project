@@ -1,0 +1,5 @@
+"Algorithm","Precision","Recall","F_random","F_random_sd","F_new_companies","F_new_companies_sd"
+"Naive Bayes",0.145,0.711,0.241,0.01,0.244,0.042
+"Decision Tree",0.23,0.66,0.34,0.025,0.297,0.042
+"KNN",0.242,0.696,0.358,0.013,0.292,0.044
+"Support Vector Machine",0.286,0.659,0.399,0.014,0.34,0.046

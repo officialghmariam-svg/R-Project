@@ -1,0 +1,5 @@
+"Algorithm","Accuracy","Error","Precision","Recall","F_Measure"
+"Naive Bayes",0.802,0.198,0.143,0.721,0.238
+"Decision Tree",0.883,0.117,0.217,0.658,0.326
+"KNN",0.889,0.111,0.238,0.716,0.357
+"Support Vector Machine",0.908,0.092,0.279,0.716,0.401

@@ -1,0 +1,232 @@
+---
+title: "Real or Fake? Detecting Fake Job Ads"
+subtitle: "Project Documentation"
+author: "Mariam Ghazzawi"
+date: "R Programming (908302), Al al-Bayt University, December 2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    theme: cosmo
+---
+
+<style>
+caption, p.caption { color: #1A1A1A; font-weight: 600; text-align: left; padding: 8px 0; }
+p.caption { margin-bottom: 24px; }
+table { margin-bottom: 24px; }
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, out.width = "100%")
+dir.create("output/figures", recursive = TRUE, showWarnings = FALSE)
+dir.create("output/tables", recursive = TRUE, showWarnings = FALSE)
+source("R/01_clean_data.R")
+source("R/02_make_features.R")
+source("R/03_explore_data.R")
+source("R/04_kmeans.R")
+source("R/05_classification.R")
+
+# ---- Numbered figures and tables ----
+# The order of these two lists gives the numbers: the first figure is Figure 1.
+figure_titles <- c(
+  pie_charts = "Share of fake ads, and share of ads with a logo in each class",
+  histograms = "Histograms of the ten numeric variables (highest 1% not drawn)",
+  boxplots = "Box plots by class (extreme values not drawn)",
+  percentile_plots = "Percentile plots by class",
+  two_variable_histograms = "Two-variable histograms of text length",
+  warning_signs = "Percent of fake ads with and without each warning sign",
+  correlation_matrix = "Correlation matrix of the numeric variables",
+  scatter_matrix_1 = "Matrix scatterplot (300 random ads from each class)",
+  kmeans_clusters = "K-means clusters for k = 2, 3, 4 and 5")
+table_titles <- c(
+  variables = "Variables in the original file",
+  missing = "Variables with missing values",
+  cleaning = "Cleaning steps",
+  class = "Class distribution after cleaning",
+  statistics = "Summary statistics of the numeric variables",
+  kmeans = "Comparison of the number of clusters",
+  results = "Results of the four algorithms on the test data",
+  repeated = "Average F-Measure over 20 repeated splits")
+
+figure_label <- function(name) paste("Figure", match(name, names(figure_titles)))
+table_label  <- function(name) paste("Table", match(name, names(table_titles)))
+figure_caption <- function(name) paste0(figure_label(name), ". ", figure_titles[[name]])
+
+show_figure <- function(name) {
+  knitr::include_graphics(file.path("output", "figures", paste0(name, ".png")))
+}
+show_table <- function(x, name, ...) {
+  knitr::kable(x, row.names = FALSE,
+               caption = paste0(table_label(name), ". ", table_titles[[name]]), ...)
+}
+percent <- function(x) paste0(round(100 * x, 1), "%")
+sign_row <- function(name) warning_signs[warning_signs$Sign == name, ]
+svm <- results[results$Algorithm == "Support Vector Machine", ]
+svm_matrix <- confusion_matrices[["Support Vector Machine"]]
+svm_repeat <- repeated_table[repeated_table$Algorithm == "Support Vector Machine", ]
+```
+
+# Abstract {-}
+
+Fake job ads try to collect personal information or money. This project uses `r format(nrow(data_raw), big.mark = ",")`
+real-world ads to find what makes fake ads different. The strongest warning sign is a missing company profile:
+`r sign_row("No company profile")$With`% of these ads are fake, compared with `r sign_row("No company profile")$Without`% of the
+others. The best model (SVM) finds `r percent(svm$Recall)` of the fake ads, but only `r percent(svm$Precision)` of the ads that
+it calls fake are really fake, so a person must still check them.
+
+# Dataset Description
+
+## Source and structure
+
+The data is the Employment Scam Aegean Dataset (EMSCAD) from the University of the Aegean, in its Kaggle version,
+downloaded from a public copy on GitHub. The ads were posted between 2012 and 2014 and labelled by hand. The CSV file has
+`r format(nrow(data_raw), big.mark = ",")` rows and `r ncol(data_raw)` columns (`r table_label("variables")`).
+
+```{r}
+show_table(data.frame(
+  Type = c("Text", "Category", "Yes/no (1/0)", "Label", "Class"),
+  Variables = c(
+    "title, location, department, salary_range, company_profile, description, requirements, benefits",
+    "employment_type, required_experience, required_education, industry, job_function",
+    "telecommuting, has_company_logo, has_questions", "job_id", "fraudulent (1 = fake, 0 = real)")), "variables")
+```
+
+## Missing values and cleaning
+
+`r table_label("missing")` shows that `company_profile` is missing much more often in fake ads. An empty field is information, so missing
+values were counted and not filled. Empty categories were named "Not given". `r table_label("cleaning")` lists the cleaning steps. Repeated
+ads were removed so that the same text cannot be in both the training and the test data.
+
+```{r}
+show_table(missing_table[missing_table$Missing > 0, ], "missing",
+           col.names = c("Variable", "Missing", "Missing in real ads (%)", "Missing in fake ads (%)"))
+```
+
+```{r}
+show_table(cleaning_log, "cleaning")
+```
+
+The text was then changed into ten counts (words, symbols, contacts and empty fields) and five yes/no variables (logo,
+screening questions, salary, remote work, located in the US).
+
+## Class distribution
+
+Only `r class_table$Percent[2]`% of the ads are fake, so the classes are very unbalanced (`r table_label("class")` and `r figure_label("pie_charts")`).
+
+```{r}
+show_table(class_table, "class")
+```
+
+```{r, fig.cap=figure_caption("pie_charts")}
+show_figure("pie_charts")
+```
+
+## Summary statistics
+
+```{r}
+show_table(statistics, "statistics")
+```
+
+`r table_label("statistics")` shows that most ads have small values and a few have very large ones. `log1p()` was used before K-means and
+the models to reduce this effect.
+
+## Graphs
+
+`r figure_label("histograms")` shows the distributions. `r figure_label("boxplots")` and `r figure_label("percentile_plots")` compare the classes: fake ads have shorter company
+profiles and requirements, and more empty fields. In `r figure_label("two_variable_histograms")`, most fake ads have an empty profile.
+
+```{r, fig.cap=figure_caption("histograms")}
+show_figure("histograms")
+```
+
+```{r, fig.cap=figure_caption("boxplots")}
+show_figure("boxplots")
+```
+
+```{r, fig.cap=figure_caption("percentile_plots")}
+show_figure("percentile_plots")
+```
+
+```{r, fig.cap=figure_caption("two_variable_histograms")}
+show_figure("two_variable_histograms")
+```
+
+`r figure_label("warning_signs")` compares the warning signs. A missing profile or logo is the strongest. Exclamation marks are more common
+in real ads. Even with the strongest sign, about 85% of the ads are real.
+
+```{r, fig.cap=figure_caption("warning_signs")}
+show_figure("warning_signs")
+```
+
+## Correlation and scatterplots
+
+All correlations in `r figure_label("correlation_matrix")` are weak. The strongest is between benefits and empty fields
+(r = `r round(correlations["benefits_words", "empty_fields"], 2)`), because an empty benefits field is counted in both. In
+`r figure_label("scatter_matrix_1")`, fake ads gather where the profile is empty.
+
+```{r, fig.cap=figure_caption("correlation_matrix")}
+show_figure("correlation_matrix")
+```
+
+```{r, fig.cap=figure_caption("scatter_matrix_1")}
+show_figure("scatter_matrix_1")
+```
+
+## Limitations and uses
+
+The data is old, comes from one recruiting program, and its labels can contain mistakes. Word counts do not understand the
+meaning of the text. The data can be used to warn job seekers and to help job websites choose which ads to check first.
+
+# K-means Clustering
+
+K-means used the ten numeric variables after scaling, without the class. In `r table_label("kmeans")`, the silhouette is near 0.15 for every k, so
+the clusters overlap (`r figure_label("kmeans_clusters")`). K-means did **not** separate real from fake: no cluster has more than
+`r max(kmeans_comparison$Highest_fake_percent)`% fake ads.
+
+```{r}
+show_table(kmeans_comparison, "kmeans", col.names = c("k", "Explained (%)", "Average silhouette",
+                                            "Highest fake share in a cluster (%)", "Cluster sizes"))
+```
+
+```{r, fig.cap=figure_caption("kmeans_clusters")}
+show_figure("kmeans_clusters")
+```
+
+# Classification
+
+The 15 variables were used to predict Real or Fake, with 70% of the ads for training and 30% for testing
+(`r format(nrow(test), big.mark = ",")` ads, `r sum(test$class == "Fake")` of them fake). The training data was balanced to 3 real ads for each fake
+ad. The test data kept the true share of fake ads. For KNN, k = `r best_k` was chosen on the training data.
+
+```{r}
+show_table(results, "results", col.names = c("Algorithm", "Accuracy", "Classification Error",
+                                  "Precision", "Recall", "F-Measure"))
+```
+
+- **SVM is best** in `r table_label("results")`. It found `r svm_matrix["Fake", "Fake"]` of the `r sum(svm_matrix[, "Fake"])` fake ads and wrongly called
+  `r svm_matrix["Fake", "Real"]` real ads fake.
+- **Accuracy is misleading.** Always answering "Real" gives `r percent(baseline_accuracy)` but finds no fake ads, so the
+  F-Measure is a better way to compare.
+- **The result is stable.** SVM stays first in `r table_label("repeated")`. Its score is lower for companies that the model has never seen.
+
+```{r}
+show_table(repeated_table[c("Algorithm", "F_random", "F_new_companies")], "repeated",
+           col.names = c("Algorithm", "Random splits", "New companies"))
+```
+
+# Conclusion
+
+Fake ads often hide who the company is and leave more fields empty. The author's models can help a person choose which ads to
+check, but they should not remove ads by themselves. Newer data and methods that use the meaning of the text could
+raise the precision.
+
+# References {-}
+
+1. Vidros, S., Kolias, C., Kambourakis, G., & Akoglu, L. (2017). Automatic Detection of Online Recruitment
+   Frauds: Characteristics, Methods, and a Public Dataset. *Future Internet*, 9(1), 6. https://www.mdpi.com/1999-5903/9/1/6
+2. *Real / Fake Job Posting Prediction*. Kaggle.
+   https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction
+3. Coghlan, A. *A Little Book of R for Multivariate Analysis*.
+   https://little-book-of-r-for-multivariate-analysis.readthedocs.io/

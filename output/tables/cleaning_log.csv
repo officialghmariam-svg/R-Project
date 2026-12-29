@@ -1,0 +1,6 @@
+"Step","Count"
+"Ads in the raw file",17880
+"Removed: no description",0
+"Removed: same description as another ad",3128
+"Ads after cleaning",14752
+"Salary values changed to missing (dates and 0-0)",153
