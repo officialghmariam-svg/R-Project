@@ -31,6 +31,7 @@ Internet is needed only if packages are missing.
 | `R/06_show_results.R` | Shows the main results in RStudio |
 | `documentation.Rmd` | Runs the scripts and writes the documentation |
 | `documentation.pdf` | The final documentation |
+| `documentation.html` | The web version, created by `run_all.R` |
 | `presentation.pdf` | The presentation slides |
 | `output/` | Graphs and tables, created by the code |
 
