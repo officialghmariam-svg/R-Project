@@ -16,6 +16,12 @@ source("run_all.R")
 This installs any missing packages, runs every script and creates `documentation.html`, a web version of the documentation. It takes a few minutes.
 Internet is needed only if packages are missing.
 
+To open all the code files in RStudio, run:
+
+```r
+for (f in list.files("R", full.names = TRUE)) file.edit(f)
+```
+
 ## Files
 
 | File | What it does |
